@@ -1,0 +1,1010 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ValyrianCam — Wireless Phone-to-PC Webcam &amp; Overhead Notebook PDF Scanner</title>
+  <meta name="description" content="ValyrianCam by Valyriancipher: turn any phone into a wireless PC webcam and overhead notebook PDF scanner over direct WebRTC—zero app install, zero USB cable, zero cloud upload." />
+  <meta name="google-site-verification" content="jSpoZsUI3db75m3_UI6K9WshAxmVWZg5zfSP84xsdng" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="icon" type="image/x-icon" href="favicon.ico" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <style>
+    html, body {
+      height: 100%;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+    /* Native desktop scrollbars */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(128,128,128,0.28); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(128,128,128,0.45); }
+
+    /* Native range slider styling */
+    input[type="range"].pro-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 3px;
+      border-radius: 2px;
+      background: rgba(128,128,128,0.3);
+      outline: none;
+    }
+    input[type="range"].pro-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: #E4E4E7;
+      border: 1.5px solid #18181B;
+      cursor: pointer;
+    }
+    html:not(.dark) input[type="range"].pro-slider::-webkit-slider-thumb {
+      background: #18181B;
+      border: 1.5px solid #FFFFFF;
+    }
+
+    .shutter-ring {
+      transition: transform 80ms ease;
+    }
+    .shutter-ring:active {
+      transform: scale(0.92);
+    }
+    .rec-dot {
+      animation: recBlink 1.3s ease-in-out infinite;
+    }
+    @keyframes recBlink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.25; }
+    }
+    #qrContainer img, #qrContainer canvas {
+      margin: 0 auto;
+      display: block;
+    }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "name": "ValyrianCam",
+        "alternateName": "ValyrianCam — Wireless Phone-to-PC Webcam & Notebook PDF Scanner",
+        "url": "https://valyriancipher.github.io/cam/",
+        "applicationCategory": "UtilitiesApplication",
+        "operatingSystem": "Any (Web Browser, Android, iOS, Windows, macOS)",
+        "softwareVersion": "1.0.0",
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "author": { "@type": "Organization", "name": "Valyriancipher", "url": "https://valyriancipher.github.io/" },
+        "description": "Free browser-based wireless phone-to-PC webcam and overhead notebook PDF scanner over direct peer-to-peer WebRTC. Zero app install, zero USB cable, zero cloud uploads."
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "How do I use my phone as a wireless PC webcam without installing an app?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Open ValyrianCam on your laptop, scan the QR code in the Wireless Link inspector with your phone browser, and tap Stream Live to PC."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How does the overhead notebook PDF scanner work?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Select Doc Scan B&W or Notes Boost on the bottom strip, press Space or the shutter button for each page, and click Export A4 PDF in the Scan Queue panel."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body class="h-screen overflow-hidden flex flex-col bg-[#F3F3F5] dark:bg-[#161618] text-[#18181B] dark:text-[#E4E4E7] text-[12px] select-none">
+
+  <!-- Native Desktop Title / Menu Bar (42px) -->
+  <header class="h-11 shrink-0 px-3 flex items-center justify-between gap-3 bg-[#E9E9EC] dark:bg-[#1E1E21] border-b border-black/10 dark:border-white/[0.08]">
+    <!-- Left: App Title + Role Segmented Control -->
+    <div class="flex items-center gap-3 min-w-0">
+      <a href="https://valyriancipher.github.io/" class="flex items-center gap-2 shrink-0" title="Back to Valyriancipher Store">
+        <span class="w-5 h-5 rounded-full bg-[#10B981] flex items-center justify-center">
+          <svg viewBox="0 0 24 24" class="w-3 h-3 fill-[#051B11]"><path d="M4.5 5.5h3.8l3.7 9.4 3.7-9.4h3.8L13.7 19h-3.4L4.5 5.5z"/><circle cx="12" cy="4.2" r="1.5"/></svg>
+        </span>
+        <span class="font-semibold text-[13px] tracking-tight">ValyrianCam</span>
+      </a>
+
+      <span class="h-4 w-px bg-black/10 dark:bg-white/10 hidden sm:block"></span>
+
+      <!-- Native Segmented Mode Switch -->
+      <div class="inline-flex p-0.5 rounded-md bg-black/[0.07] dark:bg-black/40 border border-black/10 dark:border-white/[0.07]">
+        <button id="rolePcBtn" type="button" class="px-2.5 py-1 rounded text-[11px] font-medium bg-white dark:bg-[#2E2E33] text-[#18181B] dark:text-white shadow-sm transition-colors">
+          PC Monitor &amp; Scanner
+        </button>
+        <button id="rolePhoneBtn" type="button" class="px-2.5 py-1 rounded text-[11px] font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200 transition-colors">
+          Phone Camera Sender
+        </button>
+      </div>
+    </div>
+
+    <!-- Center: Input Source Controls -->
+    <div class="hidden lg:flex items-center gap-1.5">
+      <button id="demoFeedBtn" type="button"
+              class="px-2.5 py-1 rounded text-[11px] font-medium bg-black/[0.06] dark:bg-white/[0.07] hover:bg-black/10 dark:hover:bg-white/12 transition-colors">
+        Virtual Desk
+      </button>
+      <button id="localCamBtn" type="button"
+              class="px-2.5 py-1 rounded text-[11px] font-medium bg-black/[0.06] dark:bg-white/[0.07] hover:bg-black/10 dark:hover:bg-white/12 transition-colors">
+        Use This Device Cam
+      </button>
+      <span class="h-4 w-px bg-black/10 dark:bg-white/10 mx-1"></span>
+      <span id="statusBadge" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded font-mono text-[10px] uppercase tracking-wider bg-black/[0.05] dark:bg-black/35 text-zinc-600 dark:text-zinc-300 border border-black/10 dark:border-white/[0.07]">
+        <span id="statusDot" class="w-1.5 h-1.5 rounded-full bg-[#10B981]"></span>
+        <span id="statusText">READY · DEMO</span>
+      </span>
+    </div>
+
+    <!-- Right: Ecosystem & Window Actions -->
+    <div class="flex items-center gap-1.5 shrink-0">
+      <nav class="hidden xl:flex items-center gap-3 mr-2 text-[11px] text-zinc-500 dark:text-zinc-400">
+        <a href="https://valyriancipher.github.io/" class="hover:text-zinc-900 dark:hover:text-white">Store</a>
+        <a href="https://valyriancipher.github.io/beam/" target="_blank" rel="noopener noreferrer" class="hover:text-zinc-900 dark:hover:text-white">Beam</a>
+        <a href="https://valyriancipher.github.io/calc/" target="_blank" rel="noopener noreferrer" class="hover:text-zinc-900 dark:hover:text-white">Calc</a>
+        <a href="https://valyriancipher.github.io/clearrupee/" target="_blank" rel="noopener noreferrer" class="hover:text-zinc-900 dark:hover:text-white">ClearRupee</a>
+      </nav>
+      <button id="helpBtn" type="button" class="px-2 py-1 rounded text-[11px] font-medium text-zinc-600 dark:text-zinc-400 hover:bg-black/5 dark:hover:bg-white/10 transition-colors" title="Quick Guide &amp; Shortcuts">
+        ? Help
+      </button>
+      <a href="https://www.buymeacoffee.com/valyriancipher" target="_blank" rel="noopener noreferrer"
+         class="px-2.5 py-1 rounded bg-[#18181B] dark:bg-zinc-100 text-white dark:text-[#18181B] text-[11px] font-semibold hover:opacity-90 transition-opacity">
+        Buy Me a Coffee
+      </a>
+      <button id="themeBtn" type="button"
+              class="px-2 py-1 rounded border border-black/15 dark:border-white/15 text-[11px] font-medium hover:bg-black/5 dark:hover:bg-white/10 transition-colors">
+        Light
+      </button>
+    </div>
+  </header>
+
+  <!-- Main 3-Pane Pro Workstation Shell -->
+  <div class="flex-1 min-h-0 flex flex-col lg:flex-row overflow-hidden">
+
+    <!-- LEFT: Vertical Tool Rail (Desktop 48px / Mobile horizontal strip) -->
+    <aside class="shrink-0 lg:w-12 bg-[#ECECEF] dark:bg-[#1B1B1E] border-b lg:border-b-0 lg:border-r border-black/10 dark:border-white/[0.08] flex lg:flex-col items-center justify-between px-2 py-1.5 lg:py-2.5 gap-1.5">
+      <div class="flex lg:flex-col items-center gap-1.5">
+        <button id="rotateBtn" type="button" title="Rotate 90°"
+                class="w-8 h-8 rounded flex items-center justify-center hover:bg-black/10 dark:hover:bg-white/10 text-zinc-700 dark:text-zinc-300 transition-colors">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h5M20 12a8 8 0 0 0-14.3-4.9L4 9m0 6a8 8 0 0 0 14.3 4.9L20 15m0 5v-5h-5"/></svg>
+        </button>
+        <button id="mirrorBtn" type="button" title="Mirror Horizontally"
+                class="w-8 h-8 rounded flex items-center justify-center hover:bg-black/10 dark:hover:bg-white/10 text-zinc-700 dark:text-zinc-300 transition-colors">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16M7 8l-4 4 4 4M17 8l4 4-4 4"/></svg>
+        </button>
+        <button id="gridBtn" type="button" title="Toggle A4 + Rule of 3rds Guide"
+                class="w-8 h-8 rounded flex items-center justify-center bg-[#10B981]/20 text-[#059669] dark:text-[#34D399] border border-[#10B981]/40 transition-colors">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/></svg>
+        </button>
+        <button id="pipBtn" type="button" title="Pop Out Picture-in-Picture Window"
+                class="w-8 h-8 rounded flex items-center justify-center hover:bg-black/10 dark:hover:bg-white/10 text-zinc-700 dark:text-zinc-300 transition-colors">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="15" rx="2"/><rect x="12" y="11" width="7" height="5" rx="1" fill="currentColor" fill-opacity="0.25"/></svg>
+        </button>
+      </div>
+
+      <!-- Mobile quick source switcher -->
+      <div class="flex lg:hidden items-center gap-1.5">
+        <button id="mobileDemoBtn" type="button" class="px-2 py-1 rounded text-[10px] font-medium bg-black/10 dark:bg-white/10">Demo</button>
+        <button id="mobileCamBtn" type="button" class="px-2 py-1 rounded text-[10px] font-medium bg-black/10 dark:bg-white/10">Cam</button>
+      </div>
+    </aside>
+
+    <!-- CENTER: Optical Viewport + Bottom Camera Transport Bar -->
+    <main class="flex-1 min-w-0 min-h-0 flex flex-col bg-[#DCDCE0] dark:bg-[#111113]">
+
+      <!-- Monitor Stage -->
+      <div class="flex-1 min-h-0 p-3 sm:p-4 flex items-center justify-center relative overflow-hidden">
+        <div class="relative w-full h-full max-w-[1120px] flex items-center justify-center">
+          <video id="sourceVideo" autoplay playsinline muted class="hidden"></video>
+          <div class="relative w-full max-h-full aspect-video bg-[#0A0A0C] rounded-md overflow-hidden border border-black/25 dark:border-white/10 shadow-2xl">
+            <canvas id="viewfinderCanvas" width="1280" height="720" class="w-full h-full object-contain block"></canvas>
+
+            <!-- Subtle Cinema Monitor HUD -->
+            <div class="absolute top-2.5 left-2.5 flex items-center gap-1.5 pointer-events-none">
+              <span class="px-2 py-0.5 rounded bg-black/70 border border-white/10 font-mono text-[10px] text-zinc-100 flex items-center gap-1.5">
+                <span id="tallyDot" class="w-1.5 h-1.5 rounded-full bg-[#EF4444] rec-dot"></span>
+                <span id="hudSource">VIRTUAL DESK</span>
+              </span>
+              <span id="hudRes" class="px-2 py-0.5 rounded bg-black/70 border border-white/10 font-mono text-[10px] text-zinc-400">
+                1280×720 · 30 FPS
+              </span>
+            </div>
+
+            <div class="absolute top-2.5 right-2.5 pointer-events-none">
+              <span id="hudFilter" class="px-2 py-0.5 rounded bg-black/70 border border-white/10 font-mono text-[10px] uppercase tracking-wider text-[#34D399]">
+                ORIGINAL
+              </span>
+            </div>
+
+            <!-- Shutter Flash Overlay -->
+            <div id="shutterFlash" class="absolute inset-0 bg-white opacity-0 pointer-events-none transition-opacity duration-150"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Camera Transport & Optics Dock -->
+      <div class="shrink-0 px-3 sm:px-4 py-2.5 bg-[#E9E9EC] dark:bg-[#1B1B1E] border-t border-black/10 dark:border-white/[0.08] flex flex-wrap items-center justify-between gap-3">
+
+        <!-- Optical Filter Selector -->
+        <div class="inline-flex p-0.5 rounded-md bg-black/[0.07] dark:bg-black/40 border border-black/10 dark:border-white/[0.07]">
+          <button data-filter="original" type="button" class="filter-btn px-2.5 py-1 rounded text-[11px] font-medium bg-white dark:bg-[#2E2E33] text-[#18181B] dark:text-white shadow-sm">
+            Original
+          </button>
+          <button data-filter="docbw" type="button" class="filter-btn px-2.5 py-1 rounded text-[11px] font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200">
+            Doc Scan B&amp;W
+          </button>
+          <button data-filter="notes" type="button" class="filter-btn px-2.5 py-1 rounded text-[11px] font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200">
+            Notes Boost
+          </button>
+          <button data-filter="noir" type="button" class="filter-btn px-2.5 py-1 rounded text-[11px] font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200">
+            Noir Cam
+          </button>
+        </div>
+
+        <!-- Center Tactile Camera Shutter Release -->
+        <div class="flex items-center gap-2.5">
+          <button id="snapBtn" type="button"
+                  class="shutter-ring inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#DC2626] hover:bg-[#B91C1C] text-white text-[11px] font-semibold tracking-wide shadow">
+            <span class="w-2.5 h-2.5 rounded-full border-2 border-white bg-white/30"></span>
+            Snap Page
+            <kbd class="hidden sm:inline-block ml-1 px-1 py-0.2 rounded bg-black/25 font-mono text-[9px] text-white/85">Space</kbd>
+          </button>
+        </div>
+
+        <!-- Compact Exposure & Contrast Sliders -->
+        <div class="flex items-center gap-4">
+          <label class="flex items-center gap-2">
+            <span class="font-mono text-[10px] uppercase text-zinc-500 dark:text-zinc-400">EXP</span>
+            <input id="brightnessSlider" type="range" min="-40" max="60" value="8" class="pro-slider w-20" />
+            <span id="brightnessVal" class="font-mono text-[10px] w-6 text-right text-zinc-500 dark:text-zinc-400">+8</span>
+          </label>
+          <label class="flex items-center gap-2">
+            <span class="font-mono text-[10px] uppercase text-zinc-500 dark:text-zinc-400">CON</span>
+            <input id="contrastSlider" type="range" min="-30" max="80" value="18" class="pro-slider w-20" />
+            <span id="contrastVal" class="font-mono text-[10px] w-6 text-right text-zinc-500 dark:text-zinc-400">+18</span>
+          </label>
+        </div>
+
+      </div>
+    </main>
+
+    <!-- RIGHT: Native Docked Inspector Sidebar (300px) -->
+    <aside class="shrink-0 lg:w-[304px] bg-[#ECECEF] dark:bg-[#1B1B1E] border-t lg:border-t-0 lg:border-l border-black/10 dark:border-white/[0.08] flex flex-col min-h-0">
+
+      <!-- Section 1: Wireless Link (PC Pair OR Phone Sender) -->
+      <div id="pcPairPanel" class="p-3.5 border-b border-black/10 dark:border-white/[0.08]">
+        <div class="flex items-center justify-between mb-2.5">
+          <span class="font-mono text-[10px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Wireless Link</span>
+          <span id="roomCodePill" class="font-mono text-[11px] font-semibold text-[#059669] dark:text-[#34D399]">CAM-......</span>
+        </div>
+        <div class="flex items-center gap-3">
+          <div id="qrContainer" class="w-20 h-20 shrink-0 rounded bg-white p-1 flex items-center justify-center border border-black/15"></div>
+          <div class="min-w-0 flex-1 space-y-2">
+            <p class="text-[11px] text-zinc-600 dark:text-zinc-400 leading-snug">
+              Scan with your phone browser to stream rear camera live via WebRTC.
+            </p>
+            <div class="flex items-center gap-1.5">
+              <button id="copyLinkBtn" type="button" class="px-2.5 py-1 rounded bg-[#18181B] dark:bg-zinc-100 text-white dark:text-[#18181B] text-[11px] font-medium hover:opacity-90 transition-opacity">
+                Copy Link
+              </button>
+              <button id="regenCodeBtn" type="button" class="px-2 py-1 rounded bg-black/[0.07] dark:bg-white/[0.08] text-[11px] hover:bg-black/15 dark:hover:bg-white/15 transition-colors">
+                New
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Phone Transmitter Panel -->
+      <div id="phoneSenderPanel" class="hidden p-3.5 border-b border-black/10 dark:border-white/[0.08] space-y-2.5">
+        <div class="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#EF4444]">Phone Transmitter</div>
+        <div class="flex gap-1.5">
+          <input id="targetCodeInput" type="text" maxlength="10" placeholder="PC Code (e.g. A7K2M9)"
+                 class="flex-1 min-w-0 px-2.5 py-1.5 rounded bg-white dark:bg-[#111113] border border-black/15 dark:border-white/15 font-mono text-[11px] uppercase focus:outline-none focus:border-[#10B981]" />
+          <select id="cameraFacingSelect" class="px-2 py-1.5 rounded bg-white dark:bg-[#111113] border border-black/15 dark:border-white/15 text-[11px]">
+            <option value="environment">Rear</option>
+            <option value="user">Front</option>
+          </select>
+        </div>
+        <div class="flex gap-1.5">
+          <button id="startStreamBtn" type="button" class="flex-1 py-1.5 rounded bg-[#DC2626] hover:bg-[#B91C1C] text-white text-[11px] font-semibold transition-colors">
+            Stream Live to PC
+          </button>
+          <button id="stopStreamBtn" type="button" class="px-3 py-1.5 rounded bg-black/10 dark:bg-white/10 text-[11px] font-medium hover:bg-black/15 dark:hover:bg-white/15 transition-colors">
+            Stop
+          </button>
+        </div>
+      </div>
+
+      <!-- Section 2: Scan Queue / PDF Filmstrip -->
+      <div class="flex-1 min-h-0 flex flex-col">
+        <div class="px-3.5 py-2.5 flex items-center justify-between border-b border-black/[0.06] dark:border-white/[0.05]">
+          <div class="flex items-center gap-2">
+            <span class="font-mono text-[10px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">Scan Queue</span>
+            <span id="pageCountLabel" class="px-1.5 py-0.5 rounded bg-black/[0.07] dark:bg-white/[0.08] font-mono text-[10px]">0</span>
+          </div>
+          <button id="clearPagesBtn" type="button" class="text-[11px] text-zinc-500 hover:text-[#EF4444] transition-colors">
+            Clear All
+          </button>
+        </div>
+
+        <div id="pagesList" class="flex-1 overflow-y-auto p-3 space-y-2">
+          <div class="h-full min-h-[140px] rounded border border-dashed border-black/15 dark:border-white/10 flex flex-col items-center justify-center text-center p-4 text-[11px] text-zinc-500 dark:text-zinc-400">
+            <div class="font-medium text-zinc-700 dark:text-zinc-300 mb-1">Empty Scan Queue</div>
+            <p class="leading-relaxed">Press <kbd class="px-1 py-0.5 rounded bg-black/10 dark:bg-white/10 font-mono text-[10px]">Space</kbd> or click <strong>Snap Page</strong> to capture notebook pages into your A4 PDF.</p>
+          </div>
+        </div>
+
+        <!-- Docked Export Action Footer -->
+        <div class="p-3 border-t border-black/10 dark:border-white/[0.08] bg-[#E5E5E8] dark:bg-[#17171A] flex gap-2">
+          <button id="exportPdfBtn" type="button" disabled
+                  class="flex-1 py-2 rounded bg-[#10B981] hover:bg-[#059669] text-[#051B11] text-[11px] font-semibold transition-colors disabled:opacity-40">
+            Export A4 PDF ↓
+          </button>
+          <button id="downloadLastPngBtn" type="button" disabled
+                  class="px-3 py-2 rounded bg-black/[0.08] dark:bg-white/[0.08] hover:bg-black/15 dark:hover:bg-white/15 text-[11px] font-medium transition-colors disabled:opacity-40">
+            JPG ↓
+          </button>
+        </div>
+      </div>
+
+    </aside>
+  </div>
+
+  <!-- Compact Native Help / Quick Manual Modal -->
+  <div id="helpModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-lg bg-white dark:bg-[#1E1E21] border border-black/15 dark:border-white/15 shadow-2xl overflow-hidden">
+      <div class="px-4 py-3 border-b border-black/10 dark:border-white/10 flex items-center justify-between">
+        <span class="font-semibold text-xs">ValyrianCam — Quick Guide</span>
+        <button id="closeHelpBtn" type="button" class="text-zinc-400 hover:text-zinc-900 dark:hover:text-white text-sm font-bold">✕</button>
+      </div>
+      <div class="p-4 space-y-3 text-xs text-zinc-600 dark:text-zinc-300 leading-relaxed">
+        <div>
+          <strong class="text-zinc-900 dark:text-white">1. Wireless Phone-to-PC Webcam:</strong> Scan the QR code in the right inspector with your phone camera (or open ValyrianCam on your phone, switch to <em>Phone Camera Sender</em>, and enter the 6-char code) then tap <em>Stream Live to PC</em>.
+        </div>
+        <div>
+          <strong class="text-zinc-900 dark:text-white">2. Overhead Notebook PDF Scanner:</strong> Choose <em>Doc Scan B&amp;W</em> or <em>Notes Boost</em> on the bottom bar, align inside the emerald A4 brackets, press <kbd class="px-1 rounded bg-black/10 dark:bg-white/10 font-mono text-[10px]">Space</kbd> for each page, and click <em>Export A4 PDF</em>.
+        </div>
+        <div>
+          <strong class="text-zinc-900 dark:text-white">3. 100% Local &amp; Private:</strong> Video streams peer-to-peer over WebRTC and PDFs compile locally in your browser—zero cloud servers.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-14 left-1/2 -translate-x-1/2 px-3.5 py-1.5 rounded bg-[#18181B] dark:bg-zinc-100 text-white dark:text-[#18181B] text-[11px] font-medium shadow-xl opacity-0 pointer-events-none transition-opacity z-50"></div>
+
+  <script>
+    const PEER_PREFIX = 'valyriancam-v1-';
+    let peer = null;
+    let roomCode = '';
+    let activeStream = null;
+    let currentCall = null;
+    let activeRole = 'pc';
+    let feedMode = 'demo';
+    let activeFilter = 'original';
+    let rotationDeg = 0;
+    let isMirrored = false;
+    let showGrid = true;
+    let brightness = 8;
+    let contrast = 18;
+    let scannedPages = [];
+    let animFrameId = null;
+    let demoTick = 0;
+
+    const canvas = document.getElementById('viewfinderCanvas');
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    const sourceVideo = document.getElementById('sourceVideo');
+    const offscreen = document.createElement('canvas');
+    offscreen.width = 1280;
+    offscreen.height = 720;
+    const offCtx = offscreen.getContext('2d', { willReadFrequently: true });
+
+    const demoCanvas = document.createElement('canvas');
+    demoCanvas.width = 1280;
+    demoCanvas.height = 720;
+    function buildDemoNotebook() {
+      const d = demoCanvas.getContext('2d');
+      d.fillStyle = '#3B2F26';
+      d.fillRect(0, 0, 1280, 720);
+      for (let i = 0; i < 40; i++) {
+        d.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.025)' : 'rgba(0,0,0,0.04)';
+        d.fillRect(0, i * 18, 1280, 9);
+      }
+      const px = 260, py = 46, pw = 760, ph = 628;
+      d.save();
+      d.shadowColor = 'rgba(0,0,0,0.5)';
+      d.shadowBlur = 28;
+      d.shadowOffsetY = 12;
+      const grad = d.createLinearGradient(px, py, px + pw, py + ph);
+      grad.addColorStop(0, '#F5EED8');
+      grad.addColorStop(0.55, '#EFE5C8');
+      grad.addColorStop(1, '#E2D4B0');
+      d.fillStyle = grad;
+      d.fillRect(px, py, pw, ph);
+      d.restore();
+
+      d.strokeStyle = 'rgba(70, 120, 190, 0.25)';
+      d.lineWidth = 1.5;
+      for (let y = py + 84; y < py + ph - 24; y += 36) {
+        d.beginPath(); d.moveTo(px, y); d.lineTo(px + pw, y); d.stroke();
+      }
+      d.strokeStyle = 'rgba(215, 65, 65, 0.42)';
+      d.lineWidth = 2;
+      d.beginPath(); d.moveTo(px + 86, py); d.lineTo(px + 86, py + ph); d.stroke();
+
+      d.fillStyle = '#182438';
+      d.font = 'bold 28px Georgia, serif';
+      d.fillText('Chapter 10 — Light: Reflection & Refraction', px + 106, py + 72);
+
+      d.fillStyle = '#1D3B78';
+      d.font = 'italic 22px Georgia, serif';
+      d.fillText('1. Mirror Formula:   1/f  =  1/v  +  1/u', px + 106, py + 144);
+      d.fillText('2. Magnification:    m   =  h\'/h  =  -v/u', px + 106, py + 180);
+      d.fillText('3. Snell\'s Law:       sin(i) / sin(r) = n2 / n1', px + 106, py + 216);
+
+      d.fillStyle = '#B91C1C';
+      d.font = 'bold 21px Georgia, serif';
+      d.fillText('Key Exam Tip: Always apply New Cartesian Sign Convention!', px + 106, py + 288);
+
+      d.fillStyle = '#1E293B';
+      d.font = '20px Georgia, serif';
+      d.fillText('• Concave mirror: focal length f is negative (-)', px + 106, py + 360);
+      d.fillText('• Convex mirror: focal length f is positive (+)', px + 106, py + 396);
+      d.fillText('• Power of lens: P = 1 / f (in metres), SI unit = Dioptre (D)', px + 106, py + 432);
+
+      d.strokeStyle = '#0F172A';
+      d.lineWidth = 2.5;
+      d.beginPath(); d.moveTo(px + 130, py + 540); d.lineTo(px + 650, py + 540); d.stroke();
+      d.beginPath(); d.arc(px + 520, py + 540, 88, -0.75, 0.75); d.stroke();
+      d.strokeStyle = '#059669';
+      d.beginPath(); d.moveTo(px + 170, py + 495); d.lineTo(px + 595, py + 495); d.lineTo(px + 410, py + 585); d.stroke();
+      d.fillStyle = '#059669';
+      d.font = 'bold 16px monospace';
+      d.fillText('F', px + 475, py + 562);
+      d.fillText('C', px + 380, py + 562);
+    }
+    buildDemoNotebook();
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.style.opacity = '1';
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => { t.style.opacity = '0'; }, 2200);
+    }
+
+    function playShutterSound() {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        const ac = new AC();
+        const now = ac.currentTime;
+        [0, 0.055].forEach((offset, i) => {
+          const buf = ac.createBuffer(1, ac.sampleRate * 0.035, ac.sampleRate);
+          const data = buf.getChannelData(0);
+          for (let j = 0; j < data.length; j++) {
+            data[j] = (Math.random() * 2 - 1) * Math.exp(-j / (ac.sampleRate * 0.008));
+          }
+          const src = ac.createBufferSource();
+          src.buffer = buf;
+          const filt = ac.createBiquadFilter();
+          filt.type = 'bandpass';
+          filt.frequency.value = i === 0 ? 2200 : 1400;
+          const gain = ac.createGain();
+          gain.gain.value = 0.35;
+          src.connect(filt).connect(gain).connect(ac.destination);
+          src.start(now + offset);
+        });
+      } catch (e) {}
+    }
+
+    function setStatus(label, colorClass) {
+      const txt = document.getElementById('statusText');
+      const dot = document.getElementById('statusDot');
+      if (txt) txt.textContent = label;
+      if (dot) dot.className = 'w-1.5 h-1.5 rounded-full ' + colorClass;
+    }
+
+    function generateRoomCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let out = '';
+      for (let i = 0; i < 6; i++) out += chars[Math.floor(Math.random() * chars.length)];
+      return out;
+    }
+
+    function renderQRCode(code) {
+      const container = document.getElementById('qrContainer');
+      container.innerHTML = '';
+      const baseUrl = window.location.href.split('?')[0].startsWith('http')
+        ? window.location.href.split('?')[0]
+        : 'https://valyriancipher.github.io/cam/';
+      const pairUrl = `${baseUrl}?pair=${code}`;
+      if (typeof QRCode !== 'undefined') {
+        new QRCode(container, {
+          text: pairUrl,
+          width: 72,
+          height: 72,
+          colorDark: '#111111',
+          colorLight: '#FFFFFF',
+          correctLevel: QRCode.CorrectLevel.M
+        });
+      } else {
+        container.innerHTML = `<span class="font-mono text-[10px] font-bold text-black">${code}</span>`;
+      }
+      return pairUrl;
+    }
+
+    function initPeer(customCode) {
+      if (peer) { try { peer.destroy(); } catch (e) {} }
+      roomCode = customCode || generateRoomCode();
+      document.getElementById('roomCodePill').textContent = 'CAM-' + roomCode;
+      renderQRCode(roomCode);
+
+      if (typeof Peer === 'undefined') {
+        setStatus('READY · DEMO', 'bg-[#10B981]');
+        return;
+      }
+      try {
+        peer = new Peer(PEER_PREFIX + roomCode, { debug: 0 });
+        peer.on('open', () => {
+          if (feedMode === 'demo') setStatus('READY · DEMO', 'bg-[#10B981]');
+        });
+        peer.on('call', (call) => {
+          call.answer();
+          currentCall = call;
+          call.on('stream', (remoteStream) => {
+            sourceVideo.srcObject = remoteStream;
+            sourceVideo.play().catch(() => {});
+            feedMode = 'webrtc';
+            document.getElementById('hudSource').textContent = 'PHONE WEBRTC';
+            setStatus('LIVE WEBRTC', 'bg-[#10B981] animate-pulse');
+            showToast('Phone camera connected via WebRTC');
+          });
+          call.on('close', () => {
+            showToast('Phone camera disconnected');
+            setStatus('STANDBY', 'bg-amber-400');
+          });
+        });
+        peer.on('error', () => {
+          if (feedMode === 'demo') setStatus('DEMO MODE', 'bg-[#10B981]');
+        });
+      } catch (e) {
+        setStatus('DEMO MODE', 'bg-[#10B981]');
+      }
+    }
+
+    function applyOpticalFilter(imageData) {
+      const d = imageData.data;
+      const bShift = brightness * 1.4;
+      const cFactor = (259 * (contrast * 1.5 + 255)) / (255 * (259 - contrast * 1.5));
+
+      if (activeFilter === 'original' && brightness === 0 && contrast === 0) return imageData;
+
+      for (let i = 0; i < d.length; i += 4) {
+        let r = cFactor * (d[i] + bShift - 128) + 128;
+        let g = cFactor * (d[i + 1] + bShift - 128) + 128;
+        let b = cFactor * (d[i + 2] + bShift - 128) + 128;
+
+        if (activeFilter === 'docbw') {
+          const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+          const v = lum > 152 ? 255 : (lum < 78 ? Math.max(0, lum * 0.45) : (lum - 78) * 3.4);
+          d[i] = d[i + 1] = d[i + 2] = Math.max(0, Math.min(255, v));
+        } else if (activeFilter === 'notes') {
+          const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+          const maxC = Math.max(r, g, b), minC = Math.min(r, g, b);
+          const sat = maxC - minC;
+          if (lum > 160 && sat < 42) {
+            d[i] = d[i + 1] = d[i + 2] = 252;
+          } else {
+            d[i] = Math.max(0, Math.min(255, r * 1.04 - 14));
+            d[i + 1] = Math.max(0, Math.min(255, g * 1.04 - 14));
+            d[i + 2] = Math.max(0, Math.min(255, b * 1.06 - 10));
+          }
+        } else if (activeFilter === 'noir') {
+          const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+          const v = Math.max(0, Math.min(255, (lum - 128) * 1.35 + 128));
+          d[i] = d[i + 1] = d[i + 2] = v;
+        } else {
+          d[i] = Math.max(0, Math.min(255, r));
+          d[i + 1] = Math.max(0, Math.min(255, g));
+          d[i + 2] = Math.max(0, Math.min(255, b));
+        }
+      }
+      return imageData;
+    }
+
+    function renderLoop() {
+      demoTick += 0.025;
+      const cw = canvas.width, ch = canvas.height;
+      offCtx.clearRect(0, 0, cw, ch);
+      offCtx.save();
+      offCtx.translate(cw / 2, ch / 2);
+      if (isMirrored) offCtx.scale(-1, 1);
+      if (rotationDeg) offCtx.rotate((rotationDeg * Math.PI) / 180);
+
+      if ((feedMode === 'local' || feedMode === 'webrtc') && sourceVideo.readyState >= 2) {
+        const vw = sourceVideo.videoWidth || 1280;
+        const vh = sourceVideo.videoHeight || 720;
+        const scale = Math.min(cw / vw, ch / vh);
+        const dw = vw * scale, dh = vh * scale;
+        offCtx.drawImage(sourceVideo, -dw / 2, -dh / 2, dw, dh);
+        document.getElementById('hudRes').textContent = `${vw}×${vh} · LIVE`;
+      } else {
+        const sx = Math.sin(demoTick) * 3.0;
+        const sy = Math.cos(demoTick * 0.8) * 2.0;
+        offCtx.drawImage(demoCanvas, -cw / 2 + sx, -ch / 2 + sy, cw, ch);
+      }
+      offCtx.restore();
+
+      const frame = offCtx.getImageData(0, 0, cw, ch);
+      ctx.putImageData(applyOpticalFilter(frame), 0, 0);
+
+      if (showGrid) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255,255,255,0.18)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(cw / 3, 0); ctx.lineTo(cw / 3, ch);
+        ctx.moveTo((2 * cw) / 3, 0); ctx.lineTo((2 * cw) / 3, ch);
+        ctx.moveTo(0, ch / 3); ctx.lineTo(cw, ch / 3);
+        ctx.moveTo(0, (2 * ch) / 3); ctx.lineTo(cw, (2 * ch) / 3);
+        ctx.stroke();
+
+        const gx = 250, gy = 38, gw = 780, gh = 644, bl = 24;
+        ctx.strokeStyle = 'rgba(16, 185, 129, 0.85)';
+        ctx.lineWidth = 2.5;
+        [[gx, gy, 1, 1], [gx + gw, gy, -1, 1], [gx, gy + gh, 1, -1], [gx + gw, gy + gh, -1, -1]].forEach(([x, y, dx, dy]) => {
+          ctx.beginPath();
+          ctx.moveTo(x + dx * bl, y); ctx.lineTo(x, y); ctx.lineTo(x, y + dy * bl);
+          ctx.stroke();
+        });
+        ctx.restore();
+      }
+
+      animFrameId = requestAnimationFrame(renderLoop);
+    }
+
+    function snapPage() {
+      playShutterSound();
+      const flash = document.getElementById('shutterFlash');
+      flash.style.opacity = '0.8';
+      setTimeout(() => { flash.style.opacity = '0'; }, 110);
+
+      const snapCanvas = document.createElement('canvas');
+      snapCanvas.width = offscreen.width;
+      snapCanvas.height = offscreen.height;
+      const sCtx = snapCanvas.getContext('2d');
+      const raw = offCtx.getImageData(0, 0, offscreen.width, offscreen.height);
+      sCtx.putImageData(applyOpticalFilter(raw), 0, 0);
+      const dataUrl = snapCanvas.toDataURL('image/jpeg', 0.92);
+
+      scannedPages.push({
+        id: Date.now() + Math.random(),
+        dataUrl,
+        filter: activeFilter,
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+      });
+      renderPagesTray();
+      showToast(`Page ${scannedPages.length} added to Scan Queue`);
+    }
+
+    function renderPagesTray() {
+      const list = document.getElementById('pagesList');
+      const countLbl = document.getElementById('pageCountLabel');
+      const pdfBtn = document.getElementById('exportPdfBtn');
+      const pngBtn = document.getElementById('downloadLastPngBtn');
+
+      countLbl.textContent = String(scannedPages.length);
+      pdfBtn.disabled = scannedPages.length === 0;
+      pngBtn.disabled = scannedPages.length === 0;
+      pdfBtn.textContent = scannedPages.length > 0 ? `Export A4 PDF (${scannedPages.length}) ↓` : 'Export A4 PDF ↓';
+
+      if (scannedPages.length === 0) {
+        list.innerHTML = `
+          <div class="h-full min-h-[140px] rounded border border-dashed border-black/15 dark:border-white/10 flex flex-col items-center justify-center text-center p-4 text-[11px] text-zinc-500 dark:text-zinc-400">
+            <div class="font-medium text-zinc-700 dark:text-zinc-300 mb-1">Empty Scan Queue</div>
+            <p class="leading-relaxed">Press <kbd class="px-1 py-0.5 rounded bg-black/10 dark:bg-white/10 font-mono text-[10px]">Space</kbd> or click <strong>Snap Page</strong> to capture notebook pages into your A4 PDF.</p>
+          </div>`;
+        return;
+      }
+
+      list.innerHTML = scannedPages.map((pg, i) => `
+        <div class="flex items-center gap-2.5 p-1.5 rounded bg-white/70 dark:bg-[#141416] border border-black/10 dark:border-white/[0.07]">
+          <img src="${pg.dataUrl}" alt="Page ${i + 1}" class="w-14 h-9 object-cover rounded border border-black/10 shrink-0" />
+          <div class="min-w-0 flex-1">
+            <div class="text-[11px] font-semibold truncate">Page ${i + 1}</div>
+            <div class="font-mono text-[9px] text-zinc-400 uppercase">${pg.filter} · ${pg.time}</div>
+          </div>
+          <div class="flex items-center gap-1">
+            <button data-move-up="${i}" type="button" class="px-1.5 py-0.5 rounded bg-black/5 dark:bg-white/10 text-[10px] hover:bg-black/15" ${i === 0 ? 'disabled' : ''}>↑</button>
+            <button data-del-page="${i}" type="button" class="px-1.5 py-0.5 rounded bg-black/5 dark:bg-white/10 text-[10px] hover:text-[#EF4444]">✕</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function exportMultiPagePdf() {
+      if (scannedPages.length === 0) return;
+      if (!window.jspdf || !window.jspdf.jsPDF) {
+        showToast('PDF engine loading — try again in a moment');
+        return;
+      }
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+      const pageW = doc.internal.pageSize.getWidth();
+      const pageH = doc.internal.pageSize.getHeight();
+      const margin = 8;
+
+      scannedPages.forEach((pg, idx) => {
+        if (idx > 0) doc.addPage();
+        doc.addImage(pg.dataUrl, 'JPEG', margin, margin, pageW - margin * 2, pageH - margin * 2);
+      });
+      const stamp = new Date().toISOString().slice(0, 10);
+      doc.save(`ValyrianCam_Scan_${stamp}.pdf`);
+      showToast(`Exported ${scannedPages.length}-page A4 PDF`);
+    }
+
+    async function startLocalCamera(facing = 'user') {
+      stopActiveStream();
+      try {
+        activeStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 } },
+          audio: false
+        });
+        sourceVideo.srcObject = activeStream;
+        await sourceVideo.play();
+        feedMode = 'local';
+        document.getElementById('hudSource').textContent = facing === 'environment' ? 'REAR CAM' : 'LOCAL CAM';
+        setStatus('LOCAL CAM', 'bg-[#10B981]');
+        showToast('Camera live');
+        return activeStream;
+      } catch (err) {
+        showToast('Camera unavailable — using Virtual Desk');
+        return null;
+      }
+    }
+
+    function stopActiveStream() {
+      if (currentCall) { try { currentCall.close(); } catch (e) {} currentCall = null; }
+      if (activeStream) { activeStream.getTracks().forEach(t => t.stop()); activeStream = null; }
+      sourceVideo.srcObject = null;
+    }
+
+    function setRole(role) {
+      activeRole = role;
+      const pcBtn = document.getElementById('rolePcBtn');
+      const phBtn = document.getElementById('rolePhoneBtn');
+      const pcPanel = document.getElementById('pcPairPanel');
+      const phPanel = document.getElementById('phoneSenderPanel');
+
+      if (role === 'pc') {
+        pcBtn.className = 'px-2.5 py-1 rounded text-[11px] font-medium bg-white dark:bg-[#2E2E33] text-[#18181B] dark:text-white shadow-sm transition-colors';
+        phBtn.className = 'px-2.5 py-1 rounded text-[11px] font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200 transition-colors';
+        pcPanel.classList.remove('hidden');
+        phPanel.classList.add('hidden');
+      } else {
+        phBtn.className = 'px-2.5 py-1 rounded text-[11px] font-medium bg-[#DC2626] text-white shadow-sm transition-colors';
+        pcBtn.className = 'px-2.5 py-1 rounded text-[11px] font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200 transition-colors';
+        pcPanel.classList.add('hidden');
+        phPanel.classList.remove('hidden');
+      }
+    }
+
+    function loadDemoDesk() {
+      stopActiveStream();
+      feedMode = 'demo';
+      document.getElementById('hudSource').textContent = 'VIRTUAL DESK';
+      document.getElementById('hudRes').textContent = '1280×720 · 30 FPS';
+      setStatus('READY · DEMO', 'bg-[#10B981]');
+      showToast('Virtual Desk loaded');
+    }
+
+    // Event Wiring
+    document.getElementById('themeBtn').addEventListener('click', () => {
+      const isDark = document.documentElement.classList.toggle('dark');
+      document.getElementById('themeBtn').textContent = isDark ? 'Light' : 'Dark';
+    });
+
+    document.getElementById('helpBtn').addEventListener('click', () => document.getElementById('helpModal').classList.remove('hidden'));
+    document.getElementById('closeHelpBtn').addEventListener('click', () => document.getElementById('helpModal').classList.add('hidden'));
+    document.getElementById('helpModal').addEventListener('click', (e) => { if (e.target.id === 'helpModal') e.target.classList.add('hidden'); });
+
+    document.getElementById('rolePcBtn').addEventListener('click', () => setRole('pc'));
+    document.getElementById('rolePhoneBtn').addEventListener('click', () => setRole('phone'));
+    document.getElementById('demoFeedBtn').addEventListener('click', loadDemoDesk);
+    document.getElementById('localCamBtn').addEventListener('click', () => startLocalCamera('user'));
+    document.getElementById('mobileDemoBtn').addEventListener('click', loadDemoDesk);
+    document.getElementById('mobileCamBtn').addEventListener('click', () => startLocalCamera('user'));
+
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeFilter = btn.dataset.filter;
+        document.getElementById('hudFilter').textContent = btn.textContent.trim().toUpperCase();
+        document.querySelectorAll('.filter-btn').forEach(b => {
+          b.className = 'filter-btn px-2.5 py-1 rounded text-[11px] font-medium text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200';
+        });
+        btn.className = 'filter-btn px-2.5 py-1 rounded text-[11px] font-medium bg-white dark:bg-[#2E2E33] text-[#18181B] dark:text-white shadow-sm';
+      });
+    });
+
+    document.getElementById('rotateBtn').addEventListener('click', () => {
+      rotationDeg = (rotationDeg + 90) % 360;
+      showToast(`Rotated ${rotationDeg}°`);
+    });
+
+    document.getElementById('mirrorBtn').addEventListener('click', () => {
+      isMirrored = !isMirrored;
+      showToast(isMirrored ? 'Mirrored horizontally' : 'Normal orientation');
+    });
+
+    document.getElementById('gridBtn').addEventListener('click', () => {
+      showGrid = !showGrid;
+      const b = document.getElementById('gridBtn');
+      b.className = showGrid
+        ? 'w-8 h-8 rounded flex items-center justify-center bg-[#10B981]/20 text-[#059669] dark:text-[#34D399] border border-[#10B981]/40 transition-colors'
+        : 'w-8 h-8 rounded flex items-center justify-center hover:bg-black/10 dark:hover:bg-white/10 text-zinc-500 transition-colors';
+    });
+
+    document.getElementById('brightnessSlider').addEventListener('input', (e) => {
+      brightness = Number(e.target.value);
+      document.getElementById('brightnessVal').textContent = (brightness >= 0 ? '+' : '') + brightness;
+    });
+
+    document.getElementById('contrastSlider').addEventListener('input', (e) => {
+      contrast = Number(e.target.value);
+      document.getElementById('contrastVal').textContent = (contrast >= 0 ? '+' : '') + contrast;
+    });
+
+    document.getElementById('snapBtn').addEventListener('click', snapPage);
+
+    document.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) {
+        e.preventDefault();
+        snapPage();
+      }
+      if (e.code === 'Escape') {
+        document.getElementById('helpModal').classList.add('hidden');
+      }
+    });
+
+    document.getElementById('pipBtn').addEventListener('click', async () => {
+      try {
+        if (document.pictureInPictureElement) {
+          await document.exitPictureInPicture();
+          return;
+        }
+        const pipVideo = document.createElement('video');
+        pipVideo.muted = true;
+        pipVideo.srcObject = canvas.captureStream(30);
+        await pipVideo.play();
+        await pipVideo.requestPictureInPicture();
+        showToast('Picture-in-Picture active');
+      } catch (e) {
+        showToast('Picture-in-Picture requires a supported desktop browser');
+      }
+    });
+
+    document.getElementById('copyLinkBtn').addEventListener('click', () => {
+      const baseUrl = window.location.href.split('?')[0].startsWith('http')
+        ? window.location.href.split('?')[0]
+        : 'https://valyriancipher.github.io/cam/';
+      const url = `${baseUrl}?pair=${roomCode}`;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(() => showToast('Phone pairing link copied')).catch(() => {});
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = url; document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); showToast('Phone pairing link copied'); } catch (e) {}
+        ta.remove();
+      }
+    });
+
+    document.getElementById('regenCodeBtn').addEventListener('click', () => {
+      initPeer();
+      showToast('New pairing code generated');
+    });
+
+    document.getElementById('startStreamBtn').addEventListener('click', async () => {
+      const rawCode = document.getElementById('targetCodeInput').value.trim().toUpperCase().replace(/^CAM-/, '');
+      if (rawCode.length < 4) {
+        showToast('Enter the 6-character PC pairing code first');
+        return;
+      }
+      const facing = document.getElementById('cameraFacingSelect').value;
+      const stream = await startLocalCamera(facing);
+      if (!stream || !peer) return;
+      setStatus('CONNECTING...', 'bg-amber-400 animate-pulse');
+      currentCall = peer.call(PEER_PREFIX + rawCode, stream);
+      showToast('Streaming live camera to PC ' + rawCode);
+      setStatus('STREAMING LIVE', 'bg-[#EF4444] rec-dot');
+    });
+
+    document.getElementById('stopStreamBtn').addEventListener('click', () => {
+      stopActiveStream();
+      feedMode = 'demo';
+      document.getElementById('hudSource').textContent = 'VIRTUAL DESK';
+      setStatus('STOPPED', 'bg-amber-400');
+      showToast('Stream stopped');
+    });
+
+    document.getElementById('pagesList').addEventListener('click', (e) => {
+      const del = e.target.closest('[data-del-page]');
+      if (del) {
+        scannedPages.splice(Number(del.dataset.delPage), 1);
+        renderPagesTray();
+        return;
+      }
+      const up = e.target.closest('[data-move-up]');
+      if (up) {
+        const i = Number(up.dataset.moveUp);
+        if (i > 0) {
+          [scannedPages[i - 1], scannedPages[i]] = [scannedPages[i], scannedPages[i - 1]];
+          renderPagesTray();
+        }
+      }
+    });
+
+    document.getElementById('clearPagesBtn').addEventListener('click', () => {
+      scannedPages = [];
+      renderPagesTray();
+      showToast('Scan Queue cleared');
+    });
+
+    document.getElementById('exportPdfBtn').addEventListener('click', exportMultiPagePdf);
+
+    document.getElementById('downloadLastPngBtn').addEventListener('click', () => {
+      if (scannedPages.length === 0) return;
+      const last = scannedPages[scannedPages.length - 1];
+      const a = document.createElement('a');
+      a.href = last.dataUrl;
+      a.download = `ValyrianCam_Page_${scannedPages.length}.jpg`;
+      a.click();
+    });
+
+    window.addEventListener('load', () => {
+      const params = new URLSearchParams(window.location.search);
+      const pairParam = params.get('pair');
+      initPeer();
+      if (pairParam) {
+        setRole('phone');
+        document.getElementById('targetCodeInput').value = pairParam.toUpperCase();
+        showToast('Pairing code loaded — tap Stream Live to PC');
+      }
+      if (animFrameId) cancelAnimationFrame(animFrameId);
+      renderLoop();
+    });
+  </script>
+</body>
+</html>
