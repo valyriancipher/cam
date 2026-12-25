@@ -68,10 +68,11 @@ jobs:
           path: release_assets
       - uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.0
-          name: "ValyrianCam v1.0.0 — Wireless Cam & PDF Scanner (EXE & APK)"
+          tag_name: v1.1.0
+          name: "ValyrianCam v1.1.0 — Branded Logo Standby & Pro Studio (EXE & APK)"
           body: |
-            ## ValyrianCam v1.0.0 — Wireless Phone-to-PC Webcam & Notebook PDF Scanner
+            ## ValyrianCam v1.1.0 — Branded Logo Standby & Pro Studio
+            - Branded Valyriancipher logo standby viewfinder (all test/demo modes removed)
             - **ValyrianCam.exe** — Standalone Windows 10/11 Pro Studio app (Edge WebView2)
             - **ValyrianCam.apk** — Native Android app with rear camera WebRTC streaming and A4 PDF Downloads
             - **Live Web App:** https://valyriancipher.github.io/cam/
